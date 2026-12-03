@@ -50,5 +50,5 @@ if (rawBytes.length !== savedBytes || rawBytes[rawBytes.length - 1] === 0x0a) {
 }
 
 console.log(
-  `done — entry.txt holds ${savedText.length} characters (${savedBytes} bytes): ${savedText}`,
+  `finished — entry.txt contains ${savedText.length} characters (${savedBytes} bytes): ${savedText}`,
 );
