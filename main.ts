@@ -1,47 +1,54 @@
-// Late Again: Funniest One-Line Excuse — one-line entry program (Node 22, standard library only).
+// "Late Again" one-liner — Node 22, standard library only.
 //
-// The competition asks for a single short line: the funniest excuse for
-// being late to work. This program writes that line to
-// $MAKEFUN_OUTPUT_DIR/entry.txt and then checks it against the gate:
-// UTF-8 text, 1-159 characters, not only whitespace, single line, and it
-// reads the file back to confirm the bytes on disk match the entry.
+// What this program does, in order:
+//   1. Takes the single excuse line below (the whole entry).
+//   2. Writes it to entry.txt inside $MAKEFUN_OUTPUT_DIR (or ./output).
+//   3. Reads the file back and proves it still obeys every gate rule
+//      for this competition before reporting success.
+//
+// The gate for this bounty: UTF-8 text on one line, between 1 and 159
+// characters long, with real words in it (never just spaces).
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-// The entry line. The excuse stays plausible as something said to a boss
-// while the spider's "web portfolio" gives it a fresh, self-contained punch.
-const excuseLine = "Sorry I'm late, a spider at my door insisted on walking me through its entire web portfolio.";
+// The excuse itself. It opens like something an employee would really
+// say to a boss, then lands its punch on the spider's "web portfolio" —
+// a fresh premise that needs no setup and no second sentence.
+const myExcuse = "Sorry I'm late, a spider at my door insisted on walking me through its entire web portfolio.";
 
-const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? "output";
-mkdirSync(outputDir, { recursive: true });
-const targetPath = join(outputDir, "entry.txt");
+// Where the finished line belongs.
+const folder = process.env.MAKEFUN_OUTPUT_DIR ?? "output";
+mkdirSync(folder, { recursive: true });
+const filePath = join(folder, "entry.txt");
 
-writeFileSync(targetPath, excuseLine, "utf8");
+// Write the line exactly as it stands — no trailing newline added.
+writeFileSync(filePath, myExcuse, "utf8");
 
-const onDisk = readFileSync(targetPath, "utf8");
-const byteCount = Buffer.byteLength(onDisk, "utf8");
+// Read it back from disk so the checks judge the file, not the variable.
+const savedText = readFileSync(filePath, "utf8");
+const savedBytes = Buffer.byteLength(savedText, "utf8");
 
-// Gate checks, each one named so a failure says exactly which rule broke.
-const checks: Array<[string, boolean]> = [
-  ["character count within 1-159", onDisk.length >= 1 && onDisk.length <= 159],
-  ["plain ASCII (bytes equal characters)", byteCount === onDisk.length],
-  ["not only whitespace", onDisk.trim().length > 0],
-  ["no leading or trailing whitespace", onDisk === onDisk.trim()],
-  ["single line", !onDisk.includes("\n") && !onDisk.includes("\r")],
-  ["on subject (mentions being late)", /late/i.test(onDisk)],
-  ["matches the entry line exactly", onDisk === excuseLine],
+// Every rule gets a name, so a failure points at the broken rule itself.
+const rules: Array<[string, boolean]> = [
+  ["length between 1 and 159 characters", savedText.length >= 1 && savedText.length <= 159],
+  ["ASCII only, so bytes and characters agree", savedBytes === savedText.length],
+  ["contains actual words, not only spaces", savedText.trim().length > 0],
+  ["nothing blank hanging off either end", savedText === savedText.trim()],
+  ["stays on a single line", !savedText.includes("\n") && !savedText.includes("\r")],
+  ["talks about being late, as the topic asks", /late/i.test(savedText)],
+  ["file content equals the excuse word for word", savedText === myExcuse],
 ];
-for (const [rule, ok] of checks) {
-  if (!ok) throw new Error(`gate failed: ${rule}`);
+for (const [ruleName, holds] of rules) {
+  if (!holds) throw new Error(`entry.txt breaks this rule: ${ruleName}`);
 }
 
-// Byte-level read-back: the last byte must be the period, never a newline.
-const raw = readFileSync(targetPath);
-if (raw.length !== byteCount || raw[raw.length - 1] === 0x0a) {
-  throw new Error("verify: unexpected trailing byte in entry.txt");
+// One last look at the raw bytes: the file must end on the final period.
+const rawBytes = readFileSync(filePath);
+if (rawBytes.length !== savedBytes || rawBytes[rawBytes.length - 1] === 0x0a) {
+  throw new Error("entry.txt ends with an unexpected byte");
 }
 
 console.log(
-  `entry.txt written and verified: ${onDisk.length} chars, ${byteCount} bytes — ${onDisk}`,
+  `done — entry.txt holds ${savedText.length} characters (${savedBytes} bytes): ${savedText}`,
 );
