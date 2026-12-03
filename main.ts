@@ -17,10 +17,10 @@ import { join } from "node:path";
 // a fresh premise that needs no setup and no second sentence.
 const myExcuse = "Sorry I'm late, a spider at my door insisted on walking me through its entire web portfolio.";
 
-// Where the finished line belongs.
-const folder = process.env.MAKEFUN_OUTPUT_DIR ?? "output";
-mkdirSync(folder, { recursive: true });
-const filePath = join(folder, "entry.txt");
+// The destination: $MAKEFUN_OUTPUT_DIR when set, otherwise ./output.
+const outputFolder = process.env.MAKEFUN_OUTPUT_DIR ?? "output";
+mkdirSync(outputFolder, { recursive: true });
+const filePath = join(outputFolder, "entry.txt");
 
 // Write the line exactly as it stands — no trailing newline added.
 writeFileSync(filePath, myExcuse, "utf8");
@@ -43,9 +43,11 @@ for (const [ruleName, holds] of rules) {
   if (!holds) throw new Error(`entry.txt breaks this rule: ${ruleName}`);
 }
 
-// One last look at the raw bytes: the file must end on the final period.
+// Final byte-level proof: the file ends on the excuse's last period,
+// never on a stray newline.
 const rawBytes = readFileSync(filePath);
-if (rawBytes.length !== savedBytes || rawBytes[rawBytes.length - 1] === 0x0a) {
+const lastByte = rawBytes[rawBytes.length - 1];
+if (rawBytes.length !== savedBytes || lastByte === 0x0a) {
   throw new Error("entry.txt ends with an unexpected byte");
 }
 
